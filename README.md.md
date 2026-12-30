@@ -963,4 +963,4 @@ Temuan saat menelusuri alur. Tidak ada kode yang diubah.
 | Tidak ada atur ulang password | Pengguna yang lupa password belum bisa dibantu dari aplikasi |
 | Auditee tanpa unit kerja di akunnya | Tidak melihat temuan apa pun sampai Superadmin mengisi unit kerjanya |
 
-Folder `.dev/backend` berisi backend Go pengganti Supabase. Aplikasi belum memakainya, sehingga tidak digambar di sini.
+Alur backend digambar terpisah: [Supabase](backend/supabase/flowchart-backend-supabase.md) yang dipakai sekarang, dan [Go](backend/go/flowchart-backend-go.md) yang belum dipakai aplikasi.
