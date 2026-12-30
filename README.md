@@ -1,6 +1,6 @@
 # Flowchart Aplikasi Direktorat Audit Internal
 
-Disusun dari kode di `lib/`, `supabase/migrations/`, dan `supabase/functions/` per 27 Desember 2026, termasuk perubahan yang belum di-commit. Isi database yang sedang berjalan tidak diperiksa.
+Disusun dari kode di `lib/`, `supabase/migrations/`, dan `supabase/functions/` per 30 Desember 2026, termasuk perubahan yang belum di-commit. Isi database yang sedang berjalan tidak diperiksa.
 
 Setiap diagram juga tersedia sebagai gambar di folder `gambar/` dengan nomor yang sama.
 
@@ -11,11 +11,11 @@ Setiap diagram juga tersedia sebagai gambar di folder `gambar/` dengan nomor yan
 | 01 | [Gambaran besar](#01-gambaran-besar) | Seluruh aplikasi dalam satu gambar. Mulai dari sini |
 | 02 | [Lapisan kode](#02-lapisan-kode) | Jalur data dari halaman sampai database |
 | 03 | [Buka aplikasi dan pemeriksaan halaman](#03-buka-aplikasi-dan-pemeriksaan-halaman) | Route, status login, dan izin |
-| 04 | [Login](#04-login) | Dari username sampai Dashboard |
+| 04 | [Login](#04-login) | Dari username sampai halaman pertama |
 | 05 | [Selama sesi berjalan](#05-selama-sesi-berjalan) | Batas waktu, perubahan akses, dan keluar |
 | 06 | [Peta menu](#06-peta-menu) | Isi sidebar dan halaman tujuannya |
 | 07 | [Hak akses](#07-hak-akses) | Pemeriksaan di aplikasi dan di server |
-| 08 | [Pengguna dan role](#08-pengguna-dan-role) | Mendaftarkan pengguna dan mengatur izin |
+| 08 | [Pengguna dan role](#08-pengguna-dan-role) | Mengatur role, unit kerja, akun login, dan izin |
 | 09 | [Master data](#09-master-data) | Level Structure dan Unit Kerja |
 | 10 | [List Project](#10-list-project) | Membuat project dan membentuk tim |
 | 11 | [Audit Process](#11-audit-process) | Tahapan, jadwal, level 6, dan level 7 |
@@ -27,6 +27,8 @@ Setiap diagram juga tersedia sebagai gambar di folder `gambar/` dengan nomor yan
 | 17 | [Dashboard](#17-dashboard) | Sumber angka dan ekspor PDF |
 | 18 | [Berita dan portal publik](#18-berita-dan-portal-publik) | Draft, terbit, dan tampil di halaman depan |
 | 19 | [Pengaturan sistem dan notifikasi](#19-pengaturan-sistem-dan-notifikasi) | Mode pemeliharaan dan kabar project |
+| 20 | [Tanggapan LHA](#20-tanggapan-lha) | Temuan, rekomendasi, rencana aksi, dan tanggapan auditee |
+| 21 | [Monitoring Progres](#21-monitoring-progres) | Progres semua project sebagai daftar atau garis waktu |
 
 ## Arti warna
 
@@ -38,12 +40,14 @@ Setiap diagram juga tersedia sebagai gambar di folder `gambar/` dengan nomor yan
 | Hijau | Berhasil |
 | Merah | Ditolak atau gagal |
 | Ungu | Server atau database |
+| Biru muda | Kelompok menu |
+| Abu-abu putus-putus | Halaman ada, tetapi belum punya tombol masuk |
 
 ---
 
 ## 01. Gambaran besar
 
-Ada dua jalur masuk: pengunjung tanpa login dan pengguna yang login. Inti pekerjaan audit ada di List Project dan Audit Process. Jadwal di Audit Process menjadi sumber IKU dan Weekly.
+Ada dua jalur masuk: pengunjung tanpa login dan pengguna yang login. Inti pekerjaan audit ada di List Project dan Audit Process. Jadwal di Audit Process menjadi sumber Monitoring Progres, Capaian IKU, dan Weekly.
 
 ```mermaid
 flowchart TD
@@ -51,7 +55,7 @@ flowchart TD
     portal --> login[Halaman login]:::langkah
     login --> cek{Akun aktif dan<br/>punya role?}:::pilih
     cek -- Tidak --> tolak[Login ditolak]:::gagal
-    cek -- Ya --> dash[Dashboard]:::langkah
+    cek -- Ya --> dash[Dashboard<br/>atau Tanggapan LHA untuk Auditee]:::langkah
 
     dash --> menu{Menu sesuai<br/>izin role}:::pilih
 
@@ -68,10 +72,13 @@ flowchart TD
     subgraph kerja [3. Pelaksanaan audit]
         project[List Project<br/>project, unit, PIC, tim]:::langkah
         proses[Audit Process<br/>jadwal tiap tahap]:::langkah
+        lha[Tanggapan LHA<br/>tim audit dan auditee]:::langkah
         project --> proses
+        proses -->|temuan dan rekomendasi| lha
     end
 
     subgraph pantau [4. Pemantauan]
+        progres[Monitoring Progres]:::langkah
         iku[Target dan Capaian IKU]:::langkah
         weekly[Weekly Excellent Navigator]:::langkah
         ringkas[Grafik Dashboard<br/>dan laporan PDF]:::langkah
@@ -81,17 +88,21 @@ flowchart TD
 
     menu --> akun
     menu --> rat
-    menu --> nav
+    dash -->|kartu subdirektorat| nav
+    menu --> lha
+    menu --> progres
     menu --> project
     menu --> berita
     akun -->|role dan tim| project
     master -->|level dan unit| project
     menu --> master
     master -->|unit| rat
+    proses -->|jadwal tahap| progres
     proses -->|progres tahap| iku
     proses -->|progres tahap| weekly
     iku --> ringkas
     nav -->|objective dan action| ringkas
+    rat -->|rencana terlaksana| ringkas
     berita -->|berita terbit| tampil[Tampil di portal publik]:::sukses
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
@@ -101,7 +112,7 @@ flowchart TD
     classDef gagal fill:#FBDCDC,stroke:#C62828,color:#7A1515
 ```
 
-Rencana Audit Tahunan dan Excellent Navigator belum terhubung ke List Project. Datanya diisi terpisah, sehingga menyelesaikan project tidak mengubah status di kedua halaman itu.
+Rencana Audit Tahunan dan Excellent Navigator belum terhubung ke List Project. Datanya diisi terpisah, sehingga menyelesaikan project tidak mengubah status di kedua halaman itu. Weekly masih ada, tetapi saat ini tidak punya tombol masuk di aplikasi.
 
 ---
 
@@ -117,6 +128,7 @@ flowchart LR
     service -->|hitungan dan simpan gabungan| rpc[Fungsi database<br/>RPC]:::server
     service -->|akun login| fungsi[Edge Function<br/>kelola-akun-login]:::server
     service -->|foto berita| storage[(Storage<br/>bucket berita)]:::server
+    service -->|dokumen tanggapan LHA| dok[(Storage privat<br/>bucket lha-dokumen)]:::server
     rpc --> db
     fungsi --> auth[Supabase Auth]:::server
     fungsi --> db
@@ -127,6 +139,8 @@ flowchart LR
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
     classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
 ```
+
+Dokumen Tanggapan LHA tidak bisa dibuka umum. Aplikasi meminta tautan sementara yang berlaku 60 detik setiap kali dokumen dibuka.
 
 ---
 
@@ -188,7 +202,9 @@ flowchart TD
     cocok -- Ya --> profil[Ambil profil, role, dan izin]:::server
     profil --> sah{Terdaftar, aktif,<br/>dan punya role?}:::pilih
     sah -- Tidak --> g4[Dikeluarkan lagi<br/>beserta alasannya]:::gagal
-    sah -- Ya --> dash([Masuk ke Dashboard]):::sukses
+    sah -- Ya --> tuju{Tidak punya izin Dashboard,<br/>tetapi punya izin<br/>Tanggapan LHA?}:::pilih
+    tuju -- Ya --> lha([Masuk ke Tanggapan LHA]):::sukses
+    tuju -- Tidak --> dash([Masuk ke Dashboard]):::sukses
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -197,6 +213,8 @@ flowchart TD
     classDef gagal fill:#FBDCDC,stroke:#C62828,color:#7A1515
     classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
 ```
+
+Dengan izin awal, hanya Auditee yang langsung masuk ke Tanggapan LHA.
 
 Login SSO belum tersedia. Tombolnya hanya tampil jika `AUTH_SSO_AKTIF` diaktifkan, dan saat ditekan memberi pesan bahwa SSO belum tersedia.
 
@@ -241,7 +259,7 @@ Waktu aktivitas dipakai bersama oleh semua tab, jadi bekerja di satu tab menjaga
 
 ## 06. Peta menu
 
-Menu yang tidak diizinkan tidak ditampilkan. Superadmin melihat semuanya.
+Menu yang tidak diizinkan tidak ditampilkan. Superadmin melihat semuanya, kecuali menu Excellent Navigator yang sedang disembunyikan.
 
 ```mermaid
 flowchart LR
@@ -252,21 +270,19 @@ flowchart LR
     side --> por[Portal DAI]:::grup
     side --> man[Manajemen Sistem]:::grup
 
-    mon --> m1[Monitoring Progres<br/>Monitoring Subdirektorat<br/>Realisasi dan Timeline<br/>Laporan Excellent Navigator]:::segera
+    dash -->|kartu subdirektorat| nav[Excellent Navigator Audit, PPI,<br/>MTL External, MTL Internal]:::langkah
+    dash -->|Semua Program dan<br/>daftar prioritas| gab[Excellent Navigator gabungan]:::langkah
+    dash -->|kartu Capaian IKU| iku[Target dan Capaian IKU]:::langkah
+
+    mon --> mp[Monitoring Progres]:::langkah
+    mp -->|klik project| ap[Audit Process]:::langkah
 
     ren --> rat[Rencana Audit Tahunan]:::langkah
-    ren --> en[Excellent Navigator]:::grup
-    en --> iku[Target dan Capaian IKU]:::langkah
-    en --> mtl[Excellent Navigator MTL]:::grup
-    en --> week[Weekly Excellent Navigator]:::langkah
-    mtl --> mi[MTL Internal]:::langkah
-    mtl --> me[MTL External]:::langkah
-    mtl --> mp[Pendampingan Auditor Internal]:::langkah
-    mtl --> mk[Kerugian Negara]:::langkah
 
     aud --> lev[Level Structure]:::grup
     lev --> lp[List Project Audit, PPI, MTL,<br/>dan level tambahan]:::langkah
-    lp -->|klik project| ap[Audit Process]:::langkah
+    lp -->|klik project| ap
+    aud --> lha[Tanggapan LHA]:::langkah
 
     por --> kb[Kelola Berita]:::langkah
 
@@ -278,7 +294,7 @@ flowchart LR
     up --> ak[Akses]:::langkah
     man --> ps[Pengaturan Sistem<br/>khusus Superadmin]:::langkah
 
-    dash -->|kartu subdirektorat| nav[Excellent Navigator<br/>Audit dan PPI]:::langkah
+    alamat([Alamat langsung]):::awal -.-> tanpa[Weekly Excellent Navigator<br/>Pendampingan Auditor Internal<br/>Kerugian Negara]:::segera
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -286,7 +302,7 @@ flowchart LR
     classDef segera fill:#EEEEEE,stroke:#9E9E9E,color:#616161,stroke-dasharray:5 4
 ```
 
-Kotak abu-abu bertanda "Segera" di aplikasi dan belum bisa dibuka. Excellent Navigator Audit dan PPI tidak ada di sidebar; pintu masuknya adalah kartu di Dashboard.
+Semua menu Excellent Navigator dan Laporan Excellent Navigator disembunyikan sementara dari sidebar dan pencarian menu. Sakelarnya `_tampilkanExcellentNavigator` di `sidebar_x_navigation.dart`. Halamannya tetap ada: sebagian dibuka dari Dashboard, sedangkan tiga halaman di kotak abu-abu hanya bisa dibuka dengan mengetik alamatnya.
 
 ---
 
@@ -304,9 +320,12 @@ flowchart TD
 
     kirim --> jenis{Data yang diminta}:::pilih
     jenis -- Project --> lingkup{Aturan project<br/>terpenuhi?}:::server
+    jenis -- Temuan LHA --> temuan{Tim audit yang melihat project,<br/>atau auditee dari unit<br/>yang sama?}:::server
     jenis -- Data lain --> rls{Aturan RLS tabel<br/>terpenuhi?}:::server
     lingkup -- Ya --> ok[Data dibaca<br/>atau disimpan]:::sukses
     lingkup -- Tidak --> tolak[Ditolak atau<br/>tidak terlihat]:::gagal
+    temuan -- Ya --> ok
+    temuan -- Tidak --> tolak
     rls -- Ya --> ok
     rls -- Tidak --> tolak
 
@@ -327,18 +346,20 @@ flowchart TD
 
 **Izin awal menurut migrasi.** Superadmin dapat mengubahnya di halaman Akses, jadi izin di database bisa berbeda.
 
-| Menu | Audit Anomali, Direktur DAI | Supervisor | Ketua TIM | Anggota TIM | Berita |
-|---|---|---|---|---|---|
-| Dashboard | Lihat | Lihat | Lihat | Lihat | Lihat |
-| Rencana Audit Tahunan | Lihat | Lihat, tambah, ubah | Lihat | - | - |
-| Capaian IKU | Lihat | Lihat, tambah, ubah | - | - | - |
-| Excellent Navigator per unit | Lihat | Lihat, tambah, ubah | Lihat, tambah, ubah | Lihat | - |
-| Weekly | Lihat | Lihat | Lihat | - | - |
-| List Project | Lihat | Lihat, tambah, ubah | Lihat, ubah | Lihat | - |
-| Audit Process | Lihat | Lihat, tambah, ubah | Lihat, tambah, ubah | Lihat, tambah, ubah | - |
-| Kelola Berita | - | - | - | - | Semua |
+| Menu | Audit Anomali, Direktur DAI | Supervisor | Ketua TIM | Anggota TIM | Auditee | Berita |
+|---|---|---|---|---|---|---|
+| Dashboard | Lihat | Lihat | Lihat | Lihat | - | Lihat |
+| Monitoring Progres | Lihat | Lihat | Lihat | Lihat | - | - |
+| Rencana Audit Tahunan | Lihat | Lihat, tambah, ubah | Lihat | - | - | - |
+| Capaian IKU | Lihat | Lihat, tambah, ubah | - | - | - | - |
+| Excellent Navigator per unit | Lihat | Lihat, tambah, ubah | Lihat, tambah, ubah | Lihat | - | - |
+| Weekly | Lihat | Lihat | Lihat | - | - | - |
+| List Project | Lihat | Lihat, tambah, ubah | Lihat, ubah | Lihat | - | - |
+| Audit Process | Lihat | Lihat, tambah, ubah | Lihat, tambah, ubah | Lihat, tambah, ubah | - | - |
+| Tanggapan LHA | - | - | - | - | Lihat, tambah, ubah | - |
+| Kelola Berita | - | - | - | - | - | Semua |
 
-Superadmin selalu punya semua akses. Auditee belum diberi izin menu, sehingga setelah login hanya bisa membuka Profil.
+Superadmin selalu punya semua akses. Tim audit mengisi temuan LHA lewat Audit Process, jadi tidak memerlukan izin menu Tanggapan LHA. Auditee hanya melihat temuan untuk unit kerja yang tercatat di akunnya.
 
 ---
 
@@ -350,20 +371,28 @@ Kedua halaman ini khusus Superadmin.
 flowchart TD
     sa([Superadmin]):::awal --> pilih{Pilih halaman}:::pilih
 
-    pilih -- Pengguna --> aksi{Aksi}:::pilih
-    aksi -- Daftarkan --> isi[Isi nama, email,<br/>unit kerja, role, status]:::langkah
-    isi --> f1[Server memeriksa Superadmin<br/>dan membuat akun login]:::server
-    f1 --> dup{Email sudah<br/>terdaftar?}:::pilih
-    dup -- Ya --> g1[Ditolak<br/>isian tetap ada]:::gagal
-    dup -- Tidak --> sandi[Password sementara<br/>ditampilkan]:::sukses
+    pilih -- Pengguna --> daftar[Daftar pengguna]:::langkah
+    otomatis[(Akun login baru dibuat<br/>di Supabase Auth)]:::server -.->|tercatat otomatis| daftar
+    daftar --> aksi{Aksi}:::pilih
+
+    aksi -- Pilih role --> role1[Ganti role di baris tabel]:::langkah
+    aksi -- Aktifkan atau<br/>nonaktifkan --> status[Ganti status akun]:::langkah
+    aksi -- Atur unit kerja --> unit[Pilih unit kerja<br/>penentu temuan LHA auditee]:::langkah
+    role1 --> simpan[Simpan perubahan]:::server
+    status --> simpan
+    unit --> simpan
+
+    aksi -- Buat akun login --> punya{Sudah punya<br/>akun login?}:::pilih
+    punya -- Ya --> g1[Pilihan tidak ditampilkan]:::gagal
+    punya -- Belum --> y1{Konfirmasi}:::pilih
+    y1 -- Batal --> daftar
+    y1 -- Ya --> f1[Server memeriksa Superadmin<br/>dan membuat akun login]:::server
+    f1 --> sandi[Password sementara<br/>tampil satu kali]:::sukses
     sandi --> beri[Superadmin memberikannya<br/>kepada pengguna]:::langkah
 
-    aksi -- Buat akun login atau<br/>atur ulang password --> f2[Server membuat<br/>password baru]:::server
-    f2 --> sandi
-    aksi -- Ubah data, role,<br/>atau status --> simpan[Simpan perubahan]:::server
-    aksi -- Hapus --> yakin{Konfirmasi}:::pilih
-    yakin -- Ya --> hapus[Hapus pengguna<br/>dan akun loginnya]:::server
-    yakin -- Batal --> aksi
+    aksi -- Hapus --> y2{Konfirmasi}:::pilih
+    y2 -- Batal --> daftar
+    y2 -- Ya --> hapus[Hapus pengguna<br/>dan akun loginnya]:::server
 
     pilih -- Akses --> role[Pilih role]:::langkah
     role --> centang[Atur izin lihat, tambah,<br/>ubah, hapus tiap menu]:::langkah
@@ -381,6 +410,8 @@ flowchart TD
     classDef gagal fill:#FBDCDC,stroke:#C62828,color:#7A1515
     classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
 ```
+
+Tidak ada formulir pendaftaran pengguna dan tidak ada tombol atur ulang password. Pengguna masuk ke daftar secara otomatis saat akun loginnya dibuat, misalnya nanti lewat SSO.
 
 Akun Superadmin dilindungi database: role-nya tidak bisa diganti, dan akunnya tidak bisa dinonaktifkan atau dihapus. Daftar role juga tetap; database menolak penambahan, penghapusan, dan penggantian nama role. Izin Kelola Berita hanya bisa diberikan kepada role Berita.
 
@@ -413,9 +444,11 @@ flowchart TD
     au -- Tambah atau ubah --> fu[Isi nama dan kategori]:::langkah
     fu --> su[Unit kerja tersimpan]:::sukses
     au -- Hapus --> ku{Konfirmasi}:::pilih
-    ku -- Ya --> hu[Unit kerja terhapus]:::sukses
+    ku -- Ya --> pu{Dipakai<br/>temuan LHA?}:::server
+    pu -- Ya --> gu[Gagal menghapus<br/>unit kerja]:::gagal
+    pu -- Tidak --> hu[Unit kerja terhapus]:::sukses
     ku -- Batal --> au
-    su --> opsi[Menjadi pilihan di List Project<br/>dan Rencana Audit Tahunan]:::langkah
+    su --> opsi[Menjadi pilihan di List Project,<br/>Rencana Audit Tahunan, temuan LHA,<br/>dan akun Pengguna]:::langkah
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -448,7 +481,7 @@ flowchart TD
 
     aksi -- Hapus --> yakin{Konfirmasi}:::pilih
     yakin -- Batal --> daftar
-    yakin -- Ya --> hapus[Project terhapus beserta<br/>jadwal, level 6, dan level 7]:::sukses
+    yakin -- Ya --> hapus[Project terhapus beserta<br/>jadwal, level 6, level 7,<br/>dan temuan LHA]:::sukses
 
     aksi -- Klik project --> proses([Buka Audit Process]):::awal
 
@@ -479,7 +512,7 @@ flowchart LR
         pra[Pra Audit<br/>CRI, IRA, RRA]:::langkah --> post[Post Audit<br/>FM, API, CEI, LHA]:::langkah
     end
     post --> ex[Exit Meeting<br/>Impact Risk]:::langkah
-    ex --> tg[LHA - Tanggapan]:::langkah
+    ex --> tg[LHA - Tanggapan<br/>temuan, rekomendasi,<br/>rencana aksi]:::langkah
     tg --> fin[LHA - Final<br/>tindak lanjut MTL]:::langkah
     fin --> z([Selesai]):::awal
 
@@ -509,6 +542,12 @@ flowchart TD
     l6 --> l7[Tambah atau ubah<br/>data level 7]:::langkah
     l7 --> simpan2[Data tersimpan]:::sukses
 
+    aksi -- Kosongkan jadwal --> kosong{Punya izin hapus<br/>dan dikonfirmasi?}:::pilih
+    kosong -- Ya --> simpan
+    kosong -- Tidak --> pohon
+
+    aksi -- Buka LHA - Tanggapan --> lha([Alur Tanggapan LHA<br/>diagram 20]):::awal
+
     status --> q1{Actual End terisi?}:::pilih
     q1 -- Ya --> s1[Selesai]:::sukses
     q1 -- Tidak --> q2{Planned End<br/>sudah lewat?}:::pilih
@@ -517,7 +556,7 @@ flowchart TD
     q3 -- Ya --> s3[Berjalan]:::langkah
     q3 -- Tidak --> s4[Belum]:::langkah
 
-    s1 & s2 & s3 & s4 --> pakai([Dipakai oleh Capaian IKU<br/>dan Weekly]):::awal
+    s1 & s2 & s3 & s4 --> pakai([Dipakai oleh Monitoring Progres,<br/>Capaian IKU, dan Weekly]):::awal
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -554,6 +593,7 @@ flowchart TD
 
     ok --> ringkas[Ringkasan, beban bulanan,<br/>dan tanda terlambat dihitung ulang]:::langkah
     ringkas --> tampil
+    ok --> ik2([Dihitung di Dashboard<br/>sebagai capaian IK 2]):::awal
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -565,13 +605,15 @@ flowchart TD
 
 Status rencana dipilih sendiri oleh pengguna: Draf, Terjadwal, Berjalan, Selesai, atau Ditunda. Tanda terlambat muncul otomatis jika rencana Draf atau Terjadwal melewati tanggal mulai, atau rencana Berjalan melewati tanggal selesai.
 
+Di Dashboard, rencana berstatus Berjalan atau Selesai dihitung sebagai terlaksana, dengan target 85 persen.
+
 ---
 
 ## 13. Target dan Capaian IKU
 
 ```mermaid
 flowchart TD
-    mulai([Buka Target dan Capaian IKU]):::awal --> form[Tambah atau ubah IKU:<br/>bidang, sasaran, indikator,<br/>target persen, target jumlah project]:::langkah
+    mulai([Klik kartu Capaian IKU<br/>di Dashboard]):::awal --> form[Tambah atau ubah IKU:<br/>bidang, sasaran, indikator,<br/>target persen, target jumlah project]:::langkah
     form --> pilih[Hubungkan project<br/>dari bidang yang sama]:::langkah
     pilih --> satu{Project sudah milik<br/>IKU lain?}:::pilih
     satu -- Ya --> tak[Tidak bisa dipilih]:::gagal
@@ -602,11 +644,13 @@ flowchart TD
 
 Jumlah project memakai angka terbesar antara target jumlah project dan project yang terhubung. Contoh: target 80 persen dari 10 project, 9 selesai. Realisasi 90 persen dan capaian 112,5 persen.
 
+Status project dihitung dengan cara yang sama di Weekly dan Monitoring Progres.
+
 ---
 
 ## 14. Weekly Excellent Navigator
 
-Halaman ini hanya untuk melihat. Datanya otomatis dari jadwal Audit Process.
+Halaman ini hanya untuk melihat. Datanya otomatis dari jadwal Audit Process. Menunya sedang disembunyikan, sehingga halaman hanya bisa dibuka lewat alamat `/weekly-report`.
 
 ```mermaid
 flowchart TD
@@ -637,6 +681,8 @@ flowchart TD
 ## 15. Excellent Navigator
 
 Enam unit memakai alur yang sama dengan tabel terpisah: Audit, PPI, MTL Internal, MTL External, Pendampingan Auditor Internal, dan Kerugian Negara.
+
+Menunya sedang disembunyikan dari sidebar. Audit, PPI, MTL External, dan MTL Internal dibuka dari kartu di Dashboard. Ada juga halaman gabungan untuk keempatnya. Pendampingan Auditor Internal dan Kerugian Negara hanya bisa dibuka lewat alamat langsung.
 
 ```mermaid
 flowchart TD
@@ -717,14 +763,24 @@ flowchart TD
     mulai([Buka Dashboard]):::awal --> ambil[Muat semua objective dan action:<br/>Audit, PPI, MTL External, MTL Internal]:::server
     ambil --> filter[Pilih subdirektorat]:::langkah
     filter --> g1[Status, kurva, Gantt, beban PIC,<br/>dan daftar prioritas]:::langkah
-    ambil --> g2[Capaian IK 4 dari MTL Internal, target 85%<br/>Capaian IK 5 dari MTL External, target 81%]:::langkah
+    ambil --> g2[IK 4 dari MTL Internal, target 85%<br/>IK 5 dari MTL External, target 81%]:::langkah
+
+    mulai --> izinrat{Punya izin<br/>Rencana Audit?}:::pilih
+    izinrat -- Ya --> ik2[IK 2 dari Rencana Audit Tahunan<br/>target 85%]:::langkah
+    izinrat -- Tidak --> tanpa[Kartu tidak tampil]:::langkah
 
     mulai --> izin{Punya izin<br/>Capaian IKU?}:::pilih
+    izin -- Tidak --> tanpa
     izin -- Ya --> iku[Kartu Capaian IKU<br/>dari List Project]:::langkah
-    izin -- Tidak --> tanpa[Kartu tidak tampil]:::langkah
     iku -->|klik| halIku([Target dan Capaian IKU]):::awal
 
-    g1 --> pdf[Export PDF]:::langkah
+    mulai --> nilai[IK 3 kapabilitas dan<br/>Kepatuhan Unit Kerja]:::langkah
+    nilai --> ubah{Punya izin ubah<br/>Capaian IKU?}:::pilih
+    ubah -- Ya --> isi[Isi atau ubah<br/>penilaian per tahun]:::langkah
+    isi --> simpan[(Penilaian tersimpan)]:::server
+    ubah -- Tidak --> baca[Hanya melihat]:::langkah
+
+    g1 & g2 & ik2 & iku & nilai --> pdf[Export PDF]:::langkah
     pdf --> pil{Pilih}:::pilih
     pil -- Lihat --> lihat[Pratinjau laporan]:::sukses
     pil -- Unduh --> unduh[File PDF tersimpan]:::sukses
@@ -734,6 +790,7 @@ flowchart TD
     sub -- Audit --> na([Navigator Audit]):::awal
     sub -- PPI --> np([Navigator PPI]):::awal
     sub -- MTL --> nm([Pilih MTL External<br/>atau MTL Internal]):::awal
+    g1 -->|Semua Program atau<br/>daftar prioritas| gab([Navigator gabungan]):::awal
 
     classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
     classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
@@ -741,6 +798,8 @@ flowchart TD
     classDef sukses fill:#D7F2DF,stroke:#2E7D32,color:#1B4D20
     classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
 ```
+
+IK 3 dan Kepatuhan Unit Kerja diisi manual; jika dua orang mengubahnya bersamaan, perubahan pertama tidak tertimpa. Bagian yang datanya masih kosong menampilkan data contoh dengan label Contoh.
 
 Pendampingan Auditor Internal dan Kerugian Negara belum ikut dihitung di Dashboard.
 
@@ -808,6 +867,89 @@ Mode pemeliharaan hanya diperiksa saat login. Pengguna yang sudah masuk tidak di
 
 ---
 
+## 20. Tanggapan LHA
+
+Tim audit bekerja dari Audit Process, tahap LHA - Tanggapan. Auditee bekerja dari menu Tanggapan LHA. Keduanya melihat data yang sama, dan perubahan di satu sisi langsung muncul di sisi lain.
+
+```mermaid
+flowchart TD
+    tim([Tim audit membuka Audit Process<br/>tahap LHA - Tanggapan]):::awal --> temuan[Tambah temuan:<br/>uraian dan unit kerja auditee]:::langkah
+    temuan --> rekom[Tambah rekomendasi<br/>untuk temuan itu]:::langkah
+    rekom --> simpan[(Temuan dan rekomendasi<br/>tersimpan)]:::server
+
+    auditee([Auditee membuka<br/>menu Tanggapan LHA]):::awal --> unit{Ada temuan untuk<br/>unit kerja di akunnya?}:::server
+    simpan -.->|realtime| unit
+    unit -- Tidak --> kosong[Belum ada temuan untuk Anda<br/>unit kerja akun bisa dicek Superadmin]:::gagal
+    unit -- Ya --> lihat[Lihat temuan<br/>dan rekomendasi]:::langkah
+
+    lihat --> aksi[Tambah rencana aksi:<br/>uraian dan target tanggal]:::langkah
+    aksi --> real[Isi realisasi: uraian, dokumen,<br/>atau keduanya]:::langkah
+    real --> file{Dokumen sesuai jenis<br/>dan maksimal 10 MB?}:::pilih
+    file -- Tidak --> tolak[Dokumen ditolak]:::gagal
+    tolak --> real
+    file -- Ya, atau tanpa dokumen --> kirim[(Realisasi tersimpan)]:::server
+
+    kirim -.->|realtime| periksa[Tim audit memeriksa<br/>rencana aksi]:::langkah
+    periksa --> cukup{Sudah selesai?}:::pilih
+    cukup -- Belum --> real
+    cukup -- Ya --> tandai[Tandai selesai<br/>rencana aksi terkunci]:::sukses
+    tandai -->|tanda dibatalkan| real
+
+    tandai --> semua{Semua rencana aksi di<br/>rekomendasi itu selesai?}:::server
+    semua -- Ya --> tutup([Rekomendasi Closed]):::sukses
+    semua -- Belum --> buka([Rekomendasi tetap Open]):::awal
+
+    classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
+    classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
+    classDef pilih fill:#FFF3C4,stroke:#C79100,color:#3D2E00
+    classDef sukses fill:#D7F2DF,stroke:#2E7D32,color:#1B4D20
+    classDef gagal fill:#FBDCDC,stroke:#C62828,color:#7A1515
+    classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
+```
+
+Rekomendasi tanpa rencana aksi berstatus Open. Hanya tim audit dengan izin ubah Audit Process yang bisa menandai selesai, dan sistem tidak mewajibkan realisasi terisi lebih dulu. Dokumen yang diterima: PDF, Word, Excel, JPG, dan PNG. Menghapus temuan ikut menghapus rekomendasi dan rencana aksinya.
+
+---
+
+## 21. Monitoring Progres
+
+Halaman ini hanya untuk melihat. Datanya otomatis dari jadwal Audit Process.
+
+```mermaid
+flowchart TD
+    mulai([Buka Monitoring Progres]):::awal --> hitung[Server menghitung progres project<br/>yang boleh dilihat pengguna]:::server
+    hitung --> hasil{Berhasil dimuat?}:::pilih
+    hasil -- Tidak --> gagal[Pesan gagal<br/>dan tombol Coba lagi]:::gagal
+    gagal --> hitung
+    hasil -- Ya --> saring[Saring menurut bidang, ketua tim,<br/>status, atau kata kunci]:::langkah
+    saring --> tampil{Pilih tampilan}:::pilih
+
+    tampil -- Daftar --> daftar[Daftar project<br/>terlambat paling atas]:::langkah
+    daftar --> rinci[Klik project untuk melihat<br/>progres tiap tahap]:::langkah
+    rinci --> izin
+
+    tampil -- Garis waktu --> jadwal[Ambil jadwal semua project]:::server
+    jadwal --> tahun[Pilih tahun]:::langkah
+    tahun --> batang[Batang rencana dan realisasi tiap tahap,<br/>serta jumlah project per bulan]:::langkah
+    batang -->|klik project| izin
+
+    izin{Punya izin<br/>Audit Process?}:::pilih
+    izin -- Ya --> buka([Buka Audit Process]):::awal
+    izin -- Tidak --> baca[Hanya melihat]:::langkah
+
+    ubah[(Project atau jadwal berubah)]:::server -.->|realtime| hitung
+
+    classDef awal fill:#0F3460,stroke:#0F3460,color:#FFFFFF
+    classDef langkah fill:#FFFFFF,stroke:#0F3460,color:#0F3460
+    classDef pilih fill:#FFF3C4,stroke:#C79100,color:#3D2E00
+    classDef gagal fill:#FBDCDC,stroke:#C62828,color:#7A1515
+    classDef server fill:#E9E1F7,stroke:#6A3FB5,color:#3B2070
+```
+
+Garis waktu hanya menampilkan project yang punya jadwal di tahun terpilih. Status tahap dihitung dengan aturan yang sama seperti di diagram 11.
+
+---
+
 ## Yang belum tersambung atau perlu diputuskan
 
 Temuan saat menelusuri alur. Tidak ada kode yang diubah.
@@ -815,9 +957,10 @@ Temuan saat menelusuri alur. Tidak ada kode yang diubah.
 | Temuan | Dampak |
 |---|---|
 | Server tidak memeriksa izin menu saat menyimpan List Project dan jadwal Audit Process. List Project hanya memeriksa role atau ketua tim, dan jadwal hanya memeriksa apakah project terlihat | Role yang di aplikasi hanya boleh melihat, seperti Direktur DAI, tetap bisa mengubah atau menghapus data itu lewat permintaan langsung ke server |
-| Rencana Audit Tahunan tidak terhubung ke List Project | Status rencana harus diubah manual |
-| Excellent Navigator Audit dan PPI tidak ada di sidebar | Hanya bisa dibuka dari Dashboard |
-| Auditee belum punya izin menu | Setelah login melihat Akses Ditolak |
-| Empat menu Monitoring dan Reporting serta login SSO belum dibuat | Bertanda Segera atau belum tersedia |
+| Rencana Audit Tahunan tidak terhubung ke List Project | Status rencana harus diubah manual, padahal status itu dihitung sebagai capaian IK 2 di Dashboard |
+| Semua menu Excellent Navigator disembunyikan sementara | Weekly, Pendampingan Auditor Internal, dan Kerugian Negara tidak punya tombol masuk. Halaman lain hanya bisa dibuka dari Dashboard |
+| Login SSO belum dibuat, sedangkan formulir pendaftaran pengguna sudah tidak ada | Pengguna baru belum bisa didaftarkan dari aplikasi |
+| Tidak ada atur ulang password | Pengguna yang lupa password belum bisa dibantu dari aplikasi |
+| Auditee tanpa unit kerja di akunnya | Tidak melihat temuan apa pun sampai Superadmin mengisi unit kerjanya |
 
 Folder `.dev/backend` berisi backend Go pengganti Supabase. Aplikasi belum memakainya, sehingga tidak digambar di sini.
